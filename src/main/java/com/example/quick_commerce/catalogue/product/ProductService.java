@@ -2,6 +2,8 @@ package com.example.quick_commerce.catalogue.product;
 
 import com.example.quick_commerce.catalogue.category.Category;
 import com.example.quick_commerce.catalogue.category.CategoryRepository;
+import com.example.quick_commerce.common.error.BadRequestException;
+import com.example.quick_commerce.common.error.NotFoundException;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -15,13 +17,13 @@ public class ProductService {
     }
 
     public ProductResponse findProductById(Long id) {
-        Product p = productRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Product " + id + "was not found"));
+        Product p = productRepository.findById(id).orElseThrow(() -> new NotFoundException("Product " + id + " was not found"));
 
         return ProductResponse.from(p);
     }
 
     public ProductResponse create(ProductRequest req) {
-        Category c = categoryRepository.findById(req.categoryId()).orElseThrow(() -> new IllegalArgumentException("Category" + req.categoryId() + "was not found"));
+        Category c = categoryRepository.findById(req.categoryId()).orElseThrow(() -> new BadRequestException("Category " + req.categoryId() + " was not found"));
 
         Product p = new Product();
         p.setName(req.name());
@@ -32,14 +34,10 @@ public class ProductService {
         return ProductResponse.from(productRepository.save(p));
     }
 
-    public ProductResponse update(ProductRequest req, Long id) {
-        boolean isValid = productRepository.existsById(id);
+    public ProductResponse updateProductById(ProductRequest req, Long id) {
+        productRepository.findById(id).orElseThrow(() -> new NotFoundException("Product " + id + " was not found."));
 
-        if(!isValid) {
-            return null;
-        }
-
-        Category c = categoryRepository.findById(req.categoryId()).orElseThrow(() -> new IllegalArgumentException("Category" + req.categoryId() + "was not found"));
+        Category c = categoryRepository.findById(req.categoryId()).orElseThrow(() -> new BadRequestException("Category " + req.categoryId() + " was not found"));
 
         Product p = new Product();
 
@@ -53,13 +51,10 @@ public class ProductService {
     }
 
     public boolean deleteProductById(Long id) {
-        boolean isValid = productRepository.existsById(id);
+        productRepository.findById(id).orElseThrow(() -> new NotFoundException("Product " + id + " was not found"));
 
-        if(!isValid) {
-            return false;
-        } else {
-            productRepository.deleteById(id);
-            return true;
-        }
+        productRepository.deleteById(id);
+
+        return true;
     }
 }
